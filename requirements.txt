@@ -1,0 +1,6 @@
+numpy>=1.26
+scipy>=1.11
+sounddevice>=0.4.6   # PortAudio; on Linux also: sudo apt install libportaudio2
+PyQt6>=6.6
+-e ./libs/tkinter-ui-kit[qt]   # shared PyQt6 UI kit qt_ui_kit (git submodule)
+pytest

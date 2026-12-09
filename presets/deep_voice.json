@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "type": "eq_band",
+      "enabled": true,
+      "params": {
+        "type": "high-pass",
+        "freq": 70.0,
+        "gain_db": 0.0,
+        "q": 0.707
+      }
+    },
+    {
+      "type": "pitch_shift",
+      "enabled": true,
+      "params": {
+        "semitones": -4.0,
+        "cents": 0.0,
+        "window_ms": 45.0,
+        "mix": 1.0
+      }
+    },
+    {
+      "type": "eq_band",
+      "enabled": true,
+      "params": {
+        "type": "low shelf",
+        "freq": 150.0,
+        "gain_db": 3.0,
+        "q": 0.707
+      }
+    },
+    {
+      "type": "compressor",
+      "enabled": true,
+      "params": {
+        "threshold_db": -20.0,
+        "ratio": 3.0,
+        "knee_db": 6.0,
+        "attack_ms": 5.0,
+        "release_ms": 120.0,
+        "makeup_db": 4.0
+      }
+    },
+    {
+      "type": "reverb",
+      "enabled": true,
+      "params": {
+        "room": 0.5,
+        "damping": 0.5,
+        "pre_delay_ms": 10.0,
+        "mix": 0.08
+      }
+    },
+    {
+      "type": "limiter",
+      "enabled": true,
+      "params": {
+        "threshold_db": -6.0,
+        "ceiling_db": -1.0,
+        "attack_ms": 0.5,
+        "release_ms": 80.0
+      }
+    }
+  ]
+}
