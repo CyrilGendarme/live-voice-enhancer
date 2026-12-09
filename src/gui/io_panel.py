@@ -22,6 +22,37 @@ from qt_ui_kit.widgets.layout import add_form_row
 from src.engine.audio_engine import LATENCY_MODES, LatencyReport, StreamSettings
 from src.engine.devices import Device, list_devices
 
+from .help_icon import with_help
+
+HELP = {
+    "Input": "The device your microphone is plugged into. On Linux, 'pipewire' or 'pulse' share it with other apps; "
+             "a 'hw:' device talks to the card directly (lowest latency, but other apps cannot use it meanwhile).",
+    "Mic channel": "Which input of the device the mic is on (1 = first). 'Mix all' averages every input channel.",
+    "Output": "Where the processed voice goes: headphones to monitor, or a virtual cable / null sink to feed OBS, "
+              "Discord or a stream.",
+    "Sample rate": "Samples per second. Use the rate your sound server or interface runs at (usually 48000) so "
+                   "nothing has to resample, which would add delay.",
+    "Block size": "How many samples are processed at once. The audio is delayed by at least one block in and one "
+                  "out: 64 samples = 1.3 ms at 48 kHz, 256 = 5.3 ms. Smaller is closer to real time but needs more CPU; "
+                  "go one step up if Dropouts increases or you hear crackles.",
+    "Driver buffer": "How much extra buffering the audio driver keeps. minimum: one block (lowest latency). "
+                     "low / high: the driver's own defaults, safer on slow or busy machines but later.",
+    "Bypass": "Passes the mic straight through, skipping every module. Handy to compare with and without effects.",
+    "Send": "Untick to keep processing and analysing without sending any sound to the output.",
+    "Output gain": "Final volume after the whole chain, in dB.",
+    "In meter": "Peak level of the mic before any processing, in dBFS (0 = digital maximum). Aim for peaks around "
+                "-12 to -6 dBFS when you speak loudly; raise the mic gain on the interface if it stays low.",
+    "Out meter": "Peak level after the whole chain, what the output receives. Should never touch 0 dBFS "
+                 "(put a limiter last).",
+    "DSP load": "Share of each block's time spent running the effects (average and worst since start). "
+                "Near 100 % means dropouts: use a bigger block or fewer modules.",
+    "Latency": "Delay from mic to output: driver input buffer + driver output buffer (both include the block) "
+               "+ delay added by modules (pitch shifter). Does not include the analog converters or Bluetooth.",
+    "Dropouts": "Times the driver reported a gap or overflow (an audible click). Should stay at 0; "
+                "if it climbs, raise the block size or set Driver buffer to low.",
+}
+
+
 SAMPLE_RATES = (44_100, 48_000, 96_000)
 BLOCK_SIZES = (32, 64, 128, 256, 512, 1024)
 METER_FLOOR_DB = -60.0
@@ -82,12 +113,12 @@ class IOPanel(QWidget):
             "low / high: the driver's own defaults, safer on slow drivers.")
         refresh = QPushButton("Refresh devices")
         refresh.clicked.connect(self.refresh_devices)
-        add_form_row(form, "Input", self.input_combo)
-        add_form_row(form, "Mic channel", self.channel_spin)
-        add_form_row(form, "Output", self.output_combo)
-        add_form_row(form, "Sample rate", self.rate_combo)
-        add_form_row(form, "Block size", self.block_combo)
-        add_form_row(form, "Driver buffer", self.latency_combo)
+        add_form_row(form, with_help("Input", HELP["Input"]), self.input_combo)
+        add_form_row(form, with_help("Mic channel", HELP["Mic channel"]), self.channel_spin)
+        add_form_row(form, with_help("Output", HELP["Output"]), self.output_combo)
+        add_form_row(form, with_help("Sample rate", HELP["Sample rate"]), self.rate_combo)
+        add_form_row(form, with_help("Block size", HELP["Block size"]), self.block_combo)
+        add_form_row(form, with_help("Driver buffer", HELP["Driver buffer"]), self.latency_combo)
         form.addRow(refresh)
         layout.addWidget(box)
 
@@ -99,9 +130,9 @@ class IOPanel(QWidget):
         self.monitor_check.setChecked(True)
         self.monitor_check.setToolTip("Untick to keep analysing without sending any sound out.")
         self.output_gain = LabeledSlider("", from_=-24.0, to=12.0, value=0.0, decimals=1)
-        mform.addRow(self.bypass_check)
-        mform.addRow(self.monitor_check)
-        add_form_row(mform, "Output gain (dB)", self.output_gain)
+        mform.addRow(with_help(self.bypass_check, HELP["Bypass"]))
+        mform.addRow(with_help(self.monitor_check, HELP["Send"]))
+        add_form_row(mform, with_help("Output gain (dB)", HELP["Output gain"]), self.output_gain)
         layout.addWidget(master)
 
         # ── Meters ───────────────────────────────────────────────────────
@@ -113,12 +144,12 @@ class IOPanel(QWidget):
         self.latency_label = mono_label("-")
         self.latency_detail = mono_label("")
         self.xrun_label = mono_label("0")
-        add_form_row(meter_form, "Input", self.in_meter)
-        add_form_row(meter_form, "Output", self.out_meter)
-        add_form_row(meter_form, "DSP load", self.cpu_label)
-        add_form_row(meter_form, "Latency", self.latency_label)
+        add_form_row(meter_form, with_help("Input", HELP["In meter"]), self.in_meter)
+        add_form_row(meter_form, with_help("Output", HELP["Out meter"]), self.out_meter)
+        add_form_row(meter_form, with_help("DSP load", HELP["DSP load"]), self.cpu_label)
+        add_form_row(meter_form, with_help("Latency", HELP["Latency"]), self.latency_label)
         add_form_row(meter_form, "", self.latency_detail)
-        add_form_row(meter_form, "Dropouts", self.xrun_label)
+        add_form_row(meter_form, with_help("Dropouts", HELP["Dropouts"]), self.xrun_label)
         layout.addWidget(meters)
 
         layout.addWidget(InfoLabel(

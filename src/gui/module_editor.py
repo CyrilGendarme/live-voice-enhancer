@@ -10,6 +10,9 @@ from qt_ui_kit.widgets.layout import add_form_row
 
 from src.dsp import Module
 
+from src.dsp.help_texts import READOUT_HELP, param_help
+
+from .help_icon import with_help
 from .param_widgets import make_control
 
 
@@ -63,7 +66,7 @@ class ModuleEditor(QWidget):
         self._enabled.toggled.connect(self._on_enabled)
         reset = QPushButton("Reset to defaults")
         reset.clicked.connect(self._on_reset)
-        self._body.addLayout(hbox(self._enabled, None, reset))
+        self._body.addLayout(hbox(with_help(self._enabled, "Untick to bypass this module (same as the tick in the chain list)."), None, reset))
 
         if module.PARAMS:
             box = QGroupBox("Parameters")
@@ -72,7 +75,7 @@ class ModuleEditor(QWidget):
                 control = make_control(param, module.get_param(param.name),
                                        lambda value, name=param.name: self._on_param(name, value))
                 self._controls[param.name] = control
-                add_form_row(form, param.label, control)
+                add_form_row(form, with_help(param.label, param_help(module, param)), control)
             self._body.addWidget(box)
 
         if module.has_readouts():
@@ -94,7 +97,7 @@ class ModuleEditor(QWidget):
             if label is None:
                 label = mono_label(text)
                 self._readout_labels[key] = label
-                add_form_row(self._readouts_form, key, label)
+                add_form_row(self._readouts_form, with_help(key, READOUT_HELP.get(key, "")), label)
             else:
                 label.setText(text)
         if values and "_" in self._readout_labels:

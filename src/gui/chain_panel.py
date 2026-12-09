@@ -19,6 +19,8 @@ from qt_ui_kit import accent_button, danger_button, dim_label, hbox
 from src.dsp import MODULE_TYPES, Module, create_module
 from src.engine.chain import Chain
 
+from .help_icon import HelpIcon
+
 CATEGORY_ORDER = ("Dynamics", "Filter", "Character", "Pitch", "Time", "Analysis", "Other")
 
 
@@ -37,8 +39,12 @@ class ChainPanel(QGroupBox):
                                       c.display_name))
         for cls in types:
             self.type_combo.addItem(f"{cls.category}  ·  {cls.display_name}", cls.type_name)
+            self.type_combo.setItemData(self.type_combo.count() - 1, cls.description, Qt.ItemDataRole.ToolTipRole)
+        self.type_help = HelpIcon()
+        self.type_combo.currentIndexChanged.connect(self._update_type_help)
+        self._update_type_help()
         add = accent_button("Add", on_click=self._add)
-        layout.addLayout(hbox(self.type_combo, add))
+        layout.addLayout(hbox(self.type_combo, self.type_help, add))
 
         layout.addWidget(dim_label("Input  ↓  (drag to reorder, tick to enable)"))
         self.list = QListWidget()
@@ -61,6 +67,10 @@ class ChainPanel(QGroupBox):
         layout.addLayout(hbox(up, down, dup, None, remove))
         self.rebuild()
 
+    def _update_type_help(self) -> None:
+        cls = MODULE_TYPES.get(self.type_combo.currentData())
+        self.type_help.set_help(f"<b>{cls.display_name}</b><br>{cls.description}" if cls else "")
+
     # ── Helpers ──────────────────────────────────────────────────────────
     def _module_of(self, item: QListWidgetItem | None) -> Module | None:
         if item is None:
@@ -81,6 +91,7 @@ class ChainPanel(QGroupBox):
         for module in self.chain.modules:
             item = QListWidgetItem(self._label(module))
             item.setData(Qt.ItemDataRole.UserRole, module.uid)
+            item.setToolTip(module.description)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsDragEnabled)
             item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDropEnabled)
             item.setCheckState(Qt.CheckState.Checked if module.enabled else Qt.CheckState.Unchecked)

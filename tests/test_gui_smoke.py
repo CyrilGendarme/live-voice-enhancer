@@ -75,3 +75,18 @@ def test_every_module_editor_builds(window):
         window.editor.show_module(module)
         window.editor.refresh_readouts()
         window.editor._on_reset()
+
+
+def test_every_parameter_and_io_field_has_help(window):
+    from src.dsp import MODULE_TYPES, create_module
+    from src.gui.help_icon import HelpIcon
+
+    for type_name in MODULE_TYPES:
+        module = create_module(type_name)
+        window.editor.show_module(module)
+        icons = window.editor._content.findChildren(HelpIcon)
+        # one per parameter + the Enabled box, all with text
+        assert len([i for i in icons if i.toolTip()]) >= len(module.PARAMS) + 1, type_name
+    io_icons = window.io_panel.findChildren(HelpIcon)
+    assert len(io_icons) >= 14 and all(i.toolTip() for i in io_icons)
+    assert window.chain_panel.type_help.toolTip()
