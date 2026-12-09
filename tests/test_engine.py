@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from src.dsp import create_module
 from src.engine.audio_engine import AudioEngine, StreamSettings
@@ -11,6 +12,7 @@ def make_engine(input_channel):
     engine = AudioEngine(chain)
     engine.settings = StreamSettings(input_channel=input_channel, block_size=128)
     engine._block_budget = 128 / 48_000
+    engine._channel = input_channel
     return engine
 
 
@@ -32,3 +34,21 @@ def test_callback_monitor_off_outputs_silence():
     engine._callback(indata, outdata, 128, None, None)
     assert not outdata.any()
     assert engine.output_peak > 0
+
+
+def test_latency_report_includes_pitch_shifter():
+    chain = Chain([create_module("pitch_shift", params={"window_ms": 20.0})])
+    chain.prepare(48_000)
+    engine = AudioEngine(chain)
+    engine.settings = StreamSettings(block_size=64)
+    engine.latency_s = (0.004, 0.006)
+    report = engine.latency()
+    assert report.chain_ms == pytest.approx(10.0 + 2 / 48, abs=0.01)
+    assert report.total_ms == pytest.approx(20.0 + 2 / 48, abs=0.01)
+    chain.modules[0].enabled = False
+    assert engine.latency().chain_ms == 0.0
+
+
+def test_minimum_latency_mode_asks_for_one_block():
+    assert StreamSettings(block_size=64, sample_rate=48_000).portaudio_latency() == pytest.approx(64 / 48_000)
+    assert StreamSettings(latency="high").portaudio_latency() == "high"

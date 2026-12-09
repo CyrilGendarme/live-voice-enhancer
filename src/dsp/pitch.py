@@ -23,12 +23,13 @@ class PitchShifter(Module):
     category = "Pitch"
     description = (
         "Moves the voice up or down. +/-2 to 4 semitones for character, +/-12 for "
-        "effects. A longer window is smoother but adds latency and echo."
+        "effects. The window sets the delay this module adds (about half of it): "
+        "shorter is closer to real time, longer sounds smoother on low voices."
     )
     PARAMS = (
         fparam("semitones", "Pitch", -3.0, -12.0, 12.0, "st", decimals=1),
         fparam("cents", "Fine tune", 0.0, -100.0, 100.0, "cents", decimals=0),
-        fparam("window_ms", "Window", 40.0, 10.0, 100.0, "ms", decimals=0),
+        fparam("window_ms", "Window", 20.0, 5.0, 100.0, "ms", decimals=0),
         fparam("mix", "Mix", 1.0, 0.0, 1.0, decimals=2),
     )
 
@@ -37,7 +38,7 @@ class PitchShifter(Module):
 
     def configure(self, p: dict[str, Any]) -> None:
         ratio = 2.0 ** ((p["semitones"] + p["cents"] / 100.0) / 12.0)
-        self._window = max(64.0, p["window_ms"] / 1000.0 * self.sample_rate)
+        self._window = max(32.0, p["window_ms"] / 1000.0 * self.sample_rate)
         # Delay change per sample, as a fraction of the window.
         self._step = (1.0 - ratio) / self._window
         self._mix = p["mix"]
@@ -59,3 +60,13 @@ class PitchShifter(Module):
         if self._mix >= 1.0:
             return wet
         return block * (1.0 - self._mix) + wet * self._mix
+
+    def latency_samples(self) -> float:
+        # The taps read on average half a window back (plus the 2-sample guard);
+        # with a dry/wet mix the dry part is not delayed, but the voice is still heard late.
+        if self._mix_param() <= 0.0:
+            return 0.0
+        return self.params["window_ms"] / 1000.0 * self.sample_rate / 2.0 + 2.0
+
+    def _mix_param(self) -> float:
+        return float(self.params["mix"])

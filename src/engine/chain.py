@@ -62,6 +62,12 @@ class Chain:
     def clear(self) -> None:
         self.modules = []
 
+    def latency_samples(self) -> float:
+        """Delay added by the enabled modules (pitch shifter...), in samples."""
+        if self.bypass:
+            return 0.0
+        return float(sum(m.latency_samples() for m in self.modules if m.enabled))
+
     # ── Audio thread ─────────────────────────────────────────────────────
     def process(self, block: np.ndarray) -> np.ndarray:
         modules = self.modules  # one read: a swap during the block does not affect it

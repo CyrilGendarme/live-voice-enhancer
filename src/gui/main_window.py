@@ -75,6 +75,7 @@ class MainWindow(AppShell):
         self.chain_panel.module_selected.connect(self.editor.show_module)
         self.chain_panel.chain_changed.connect(self._on_chain_changed)
         self.editor.module_changed.connect(self.chain_panel.refresh_item)
+        self.editor.module_changed.connect(lambda _m: self._show_latency())
         self.io_panel.bypass_check.toggled.connect(self._on_bypass)
         self.io_panel.monitor_check.toggled.connect(lambda on: setattr(self.engine, "monitor", on))
         self.io_panel.output_gain.value_changed.connect(
@@ -108,12 +109,13 @@ class MainWindow(AppShell):
         set_variant(self.start_button, "danger" if running else "success")
         self.io_panel.set_stream_controls_enabled(not running)
         self.set_status("Live." if running else "Stopped.")
-        if running:
-            lat_in, lat_out = self.engine.latency_s
-            s = self.engine.settings
-            self.io_panel.latency_label.setText(
-                f"{(lat_in + lat_out) * 1000:.0f} ms (in {lat_in * 1000:.0f} + out {lat_out * 1000:.0f}, "
-                f"block {s.block_size / s.sample_rate * 1000:.1f})")
+        self._show_latency()
+
+    def _show_latency(self) -> None:
+        if not self.engine.running:
+            self.chain.sample_rate = int(self.io_panel.rate_combo.currentData())
+            self.engine.settings.sample_rate = self.chain.sample_rate
+        self.io_panel.show_latency(self.engine.latency(), self.engine.running)
 
     def _update_meters(self) -> None:
         e = self.engine
@@ -124,7 +126,8 @@ class MainWindow(AppShell):
         self.io_panel.in_meter.set_level(e.input_peak)
         self.io_panel.out_meter.set_level(e.output_peak)
         if e.running:
-            self.io_panel.cpu_label.setText(f"{e.cpu_load * 100:.0f} % of the block time")
+            self.io_panel.cpu_label.setText(
+                f"{e.cpu_load * 100:.0f} % of block time (worst {e.cpu_peak * 100:.0f} %)")
             self.io_panel.xrun_label.setText(str(e.xruns))
         if self.chain.last_error is not None and self.chain.last_error != self._last_error:
             self._last_error = self.chain.last_error
@@ -137,6 +140,7 @@ class MainWindow(AppShell):
 
     def _on_chain_changed(self) -> None:
         self._save_last_chain()
+        self._show_latency()
 
     # ── Presets ──────────────────────────────────────────────────────────
     def save_preset(self) -> None:
@@ -166,6 +170,7 @@ class MainWindow(AppShell):
         self.chain_panel.rebuild(select=modules[0] if modules else None)
         logger.info("Loaded %s (%d modules)", path.name, len(modules))
         self._save_last_chain()
+        self._show_latency()
 
     def _save_last_chain(self) -> None:
         try:
@@ -182,14 +187,18 @@ class MainWindow(AppShell):
         else:
             self.resize(1280, 800)
         self.io_panel.select(self.qsettings.value("input"), self.qsettings.value("output"))
-        for key, combo in (("rate", self.io_panel.rate_combo), ("block", self.io_panel.block_combo)):
+        for key, combo in (("rate", self.io_panel.rate_combo), ("block_size", self.io_panel.block_combo)):
             value = self.qsettings.value(key)
             if value is not None and combo.findData(int(value)) >= 0:
                 combo.setCurrentIndex(combo.findData(int(value)))
         channel = self.qsettings.value("channel")
         if channel is not None:
             self.io_panel.channel_spin.setValue(int(channel))
+        latency = self.qsettings.value("latency")
+        if latency in [self.io_panel.latency_combo.itemText(i) for i in range(self.io_panel.latency_combo.count())]:
+            self.io_panel.latency_combo.setCurrentText(latency)
         self._load_chain(LAST_CHAIN if LAST_CHAIN.exists() else DEFAULT_PRESET)
+        self._show_latency()
 
     def closeEvent(self, event) -> None:  # noqa: N802, ANN001 (Qt API)
         self.engine.stop()
@@ -199,8 +208,9 @@ class MainWindow(AppShell):
         q.setValue("input", self.io_panel.input_combo.currentText())
         q.setValue("output", self.io_panel.output_combo.currentText())
         q.setValue("rate", self.io_panel.rate_combo.currentData())
-        q.setValue("block", self.io_panel.block_combo.currentData())
+        q.setValue("block_size", self.io_panel.block_combo.currentData())
         q.setValue("channel", self.io_panel.channel_spin.value())
+        q.setValue("latency", self.io_panel.latency_combo.currentText())
         super().closeEvent(event)
 
 

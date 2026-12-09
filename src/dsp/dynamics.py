@@ -24,20 +24,30 @@ def frame_levels(block: np.ndarray, mode: str = "peak") -> np.ndarray:
     """Per-frame peak or RMS (linear) of `block`, CONTROL_FRAME samples per frame."""
     n = block.size
     frames = -(-n // CONTROL_FRAME)
-    padded = np.zeros(frames * CONTROL_FRAME)
-    padded[:n] = block
-    shaped = padded.reshape(frames, CONTROL_FRAME)
+    if n == frames * CONTROL_FRAME:  # usual case (block sizes are powers of two): no copy
+        shaped = block.reshape(frames, CONTROL_FRAME)
+    else:
+        padded = np.zeros(frames * CONTROL_FRAME)
+        padded[:n] = block
+        shaped = padded.reshape(frames, CONTROL_FRAME)
     if mode == "rms":
         return np.sqrt(np.mean(shaped * shaped, axis=1))
     return np.max(np.abs(shaped), axis=1)
 
 
+_POSITIONS = np.arange(1, 1 << 16, dtype=np.float64)  # 1, 2, 3... (reused, never reallocated)
+_FRAME_ENDS = np.arange(0, 1 << 16, CONTROL_FRAME, dtype=np.float64)  # 0, 16, 32...
+
+
 def expand_gain(frame_gain: np.ndarray, n: int, previous: float) -> np.ndarray:
     """Linear gain per sample from one gain per frame, ramping from `previous`."""
-    ends = np.minimum((np.arange(frame_gain.size) + 1) * CONTROL_FRAME, n).astype(np.float64)
-    xp = np.concatenate(([0.0], ends))
-    fp = np.concatenate(([previous], frame_gain))
-    return np.interp(np.arange(1, n + 1, dtype=np.float64), xp, fp)
+    frames = frame_gain.size
+    xp = _FRAME_ENDS[:frames + 1].copy()
+    xp[-1] = min(xp[-1], n)
+    fp = np.empty(frames + 1)
+    fp[0] = previous
+    fp[1:] = frame_gain
+    return np.interp(_POSITIONS[:n], xp, fp)
 
 
 class _ControlRate:

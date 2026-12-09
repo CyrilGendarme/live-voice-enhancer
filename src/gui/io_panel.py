@@ -19,11 +19,11 @@ from PyQt6.QtWidgets import (
 from qt_ui_kit import InfoLabel, LabeledSlider, form_layout, mono_label
 from qt_ui_kit.widgets.layout import add_form_row
 
-from src.engine.audio_engine import StreamSettings
+from src.engine.audio_engine import LATENCY_MODES, LatencyReport, StreamSettings
 from src.engine.devices import Device, list_devices
 
 SAMPLE_RATES = (44_100, 48_000, 96_000)
-BLOCK_SIZES = (64, 128, 256, 512, 1024)
+BLOCK_SIZES = (32, 64, 128, 256, 512, 1024)
 METER_FLOOR_DB = -60.0
 
 
@@ -72,11 +72,14 @@ class IOPanel(QWidget):
         self.block_combo = QComboBox()
         for size in BLOCK_SIZES:
             self.block_combo.addItem(f"{size} samples", size)
-        self.block_combo.setCurrentIndex(BLOCK_SIZES.index(256))
+        self.block_combo.setCurrentIndex(BLOCK_SIZES.index(128))
         self.block_combo.setToolTip("Smaller is less latency but needs a faster machine. "
-                                    "Go up if you hear crackles.")
+                                    "Go up one step if Dropouts climbs or you hear crackles.")
         self.latency_combo = QComboBox()
-        self.latency_combo.addItems(["low", "high"])
+        self.latency_combo.addItems(LATENCY_MODES)
+        self.latency_combo.setToolTip(
+            "minimum: one block of driver buffering (lowest latency).\n"
+            "low / high: the driver's own defaults, safer on slow drivers.")
         refresh = QPushButton("Refresh devices")
         refresh.clicked.connect(self.refresh_devices)
         add_form_row(form, "Input", self.input_combo)
@@ -84,7 +87,7 @@ class IOPanel(QWidget):
         add_form_row(form, "Output", self.output_combo)
         add_form_row(form, "Sample rate", self.rate_combo)
         add_form_row(form, "Block size", self.block_combo)
-        add_form_row(form, "Latency hint", self.latency_combo)
+        add_form_row(form, "Driver buffer", self.latency_combo)
         form.addRow(refresh)
         layout.addWidget(box)
 
@@ -108,11 +111,13 @@ class IOPanel(QWidget):
         self.out_meter = LevelMeter()
         self.cpu_label = mono_label("-")
         self.latency_label = mono_label("-")
+        self.latency_detail = mono_label("")
         self.xrun_label = mono_label("0")
         add_form_row(meter_form, "Input", self.in_meter)
         add_form_row(meter_form, "Output", self.out_meter)
         add_form_row(meter_form, "DSP load", self.cpu_label)
         add_form_row(meter_form, "Latency", self.latency_label)
+        add_form_row(meter_form, "", self.latency_detail)
         add_form_row(meter_form, "Dropouts", self.xrun_label)
         layout.addWidget(meters)
 
@@ -170,3 +175,13 @@ class IOPanel(QWidget):
         for w in (self.input_combo, self.output_combo, self.channel_spin, self.rate_combo,
                   self.block_combo, self.latency_combo):
             w.setEnabled(enabled)
+
+    def show_latency(self, report: LatencyReport, running: bool) -> None:
+        if running:
+            self.latency_label.setText(f"{report.total_ms:.1f} ms mic to output")
+            self.latency_detail.setText(
+                f"driver in {report.input_ms:.1f} + out {report.output_ms:.1f}"
+                f" + effects {report.chain_ms:.1f}  (block {report.block_ms:.1f})")
+        else:
+            self.latency_label.setText("- (start to measure)")
+            self.latency_detail.setText(f"effects add {report.chain_ms:.1f} ms")

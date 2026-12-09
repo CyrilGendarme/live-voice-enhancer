@@ -68,6 +68,10 @@ class ChainPanel(QGroupBox):
         uid = item.data(Qt.ItemDataRole.UserRole)
         return next((m for m in self.chain.modules if m.uid == uid), None)
 
+    def _label(self, module: Module) -> str:
+        delay_ms = module.latency_samples() / self.chain.sample_rate * 1000.0
+        return f"{module.title()}   (+{delay_ms:.1f} ms)" if delay_ms > 0 else module.title()
+
     def current_module(self) -> Module | None:
         return self._module_of(self.list.currentItem())
 
@@ -75,7 +79,7 @@ class ChainPanel(QGroupBox):
         self.list.blockSignals(True)
         self.list.clear()
         for module in self.chain.modules:
-            item = QListWidgetItem(module.title())
+            item = QListWidgetItem(self._label(module))
             item.setData(Qt.ItemDataRole.UserRole, module.uid)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsDragEnabled)
             item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDropEnabled)
@@ -91,7 +95,7 @@ class ChainPanel(QGroupBox):
             item = self.list.item(row)
             if item.data(Qt.ItemDataRole.UserRole) == module.uid:
                 self.list.blockSignals(True)
-                item.setText(module.title())
+                item.setText(self._label(module))
                 item.setCheckState(Qt.CheckState.Checked if module.enabled else Qt.CheckState.Unchecked)
                 self.list.blockSignals(False)
 

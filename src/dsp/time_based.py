@@ -90,25 +90,34 @@ class Delay(Module):
         return self._ring.buf[idx]
 
 
-class _Comb:
-    def __init__(self, delay: int) -> None:
-        self.buf = np.zeros(delay)
-        self.pos = 0
-        self.zi = np.zeros(1)
+class _CombBank:
+    """The 8 parallel Freeverb combs processed together (one numpy op for all of them).
+
+    Each comb is y = buf[pos]; store = lowpass(y); buf[pos] = x + store * feedback.
+    Chunks are no longer than the shortest comb, so a chunk never reads what it writes.
+    """
+
+    def __init__(self, delays: list[int]) -> None:
+        self.delays = np.asarray(delays, dtype=np.int64)
+        self.buf = np.zeros((len(delays), int(self.delays.max())))
+        self.pos = np.zeros(len(delays), dtype=np.int64)
+        self.zi = np.zeros((len(delays), 1))
+        self.rows = np.arange(len(delays))[:, None]
+        self._steps = np.arange(int(self.delays.min()))
 
     def process(self, x: np.ndarray, feedback: float, damp: float) -> np.ndarray:
-        d = self.buf.size
         out = np.empty_like(x)
         b, a = np.array([1.0 - damp]), np.array([1.0, -damp])
+        chunk = self._steps.size
         start = 0
         while start < x.size:
-            m = min(d, x.size - start)
-            idx = (self.pos + np.arange(m)) % d
-            y = self.buf[idx]
-            store, self.zi = lfilter(b, a, y, zi=self.zi)
-            self.buf[idx] = x[start:start + m] + store * feedback
-            out[start:start + m] = y
-            self.pos = (self.pos + m) % d
+            m = min(chunk, x.size - start)
+            idx = (self.pos[:, None] + self._steps[None, :m]) % self.delays[:, None]
+            y = self.buf[self.rows, idx]
+            store, self.zi = lfilter(b, a, y, axis=1, zi=self.zi)
+            self.buf[self.rows, idx] = x[None, start:start + m] + store * feedback
+            out[start:start + m] = y.sum(axis=0)
+            self.pos = (self.pos + m) % self.delays
             start += m
         return out
 
@@ -160,7 +169,7 @@ class Reverb(Module):
 
     def reset(self) -> None:
         scale = self.sample_rate / 44_100.0
-        self._combs = [_Comb(max(1, int(t * scale))) for t in _COMB_TUNING]
+        self._combs = _CombBank([max(1, int(t * scale)) for t in _COMB_TUNING])
         self._allpasses = [_Allpass(max(1, int(t * scale))) for t in _ALLPASS_TUNING]
         self._pre_ring = _Ring(int(0.2 * self.sample_rate) + 8192)
 
@@ -171,9 +180,7 @@ class Reverb(Module):
             idx = (self._pre_ring.pos - block.size - self._pre + np.arange(block.size)) % self._pre_ring.buf.size
             x = self._pre_ring.buf[idx]
         x = x * 0.015 * 2.0
-        acc = np.zeros_like(block)
-        for comb in self._combs:
-            acc += comb.process(x, self._feedback, self._damp)
+        acc = self._combs.process(x, self._feedback, self._damp)
         for ap in self._allpasses:
             acc = ap.process(acc)
         return _mix(block, acc * 3.0, self._mix)

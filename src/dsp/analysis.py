@@ -51,10 +51,11 @@ def detect_pitch(x: np.ndarray, sample_rate: int, fmin: float = 60.0, fmax: floa
     best = int(np.argmax(region)) + lo
     # Prefer the first peak close to the best one (avoids octave-down errors).
     threshold = 0.9 * nsdf[best]
-    for i in range(lo + 1, hi - 1):
-        if nsdf[i] >= threshold and nsdf[i] >= nsdf[i - 1] and nsdf[i] >= nsdf[i + 1]:
-            best = i
-            break
+    # Vectorized (a Python loop here would hold the GIL and delay the audio thread).
+    mid = nsdf[lo + 1:hi - 1]
+    peaks = np.flatnonzero((mid >= threshold) & (mid >= nsdf[lo:hi - 2]) & (mid >= nsdf[lo + 2:hi]))
+    if peaks.size:
+        best = int(peaks[0]) + lo + 1
     clarity = float(nsdf[best])
     if clarity < min_clarity:
         return None, clarity

@@ -17,7 +17,7 @@
       "params": {
         "semitones": -4.0,
         "cents": 0.0,
-        "window_ms": 45.0,
+        "window_ms": 25.0,
         "mix": 1.0
       }
     },

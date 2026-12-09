@@ -53,9 +53,36 @@ python app.py
 
 Use headphones: a mic feeding speakers in the same room will howl.
 
-If you hear crackles, raise **Block size** (256 -> 512). For less delay, lower it
-(128 or 64) if **Dropouts** stays at 0. The **Latency** line shows what the
-audio driver reports once started.
+## Latency (getting as close to real time as possible)
+
+The **Latency** line (after Start) shows the full mic-to-output delay:
+driver input buffer + driver output buffer + what the effects add.
+Every module that delays the voice shows it in the chain, e.g. `Pitch -3.0 st (+10.0 ms)`.
+
+To get it as low as possible:
+1. **Block size 64** (1.3 ms at 48 kHz) or 128. Start the stream, talk for a minute:
+   if **Dropouts** stays at 0 and **DSP load (worst)** stays well under 100 %, try
+   the next step down. 32 works only on a fast, quiet machine.
+2. **Driver buffer: minimum** (default) asks the driver for one block of buffering.
+   Use `low` if you get dropouts even with bigger blocks.
+3. **Linux devices:** the app sets `PIPEWIRE_LATENCY=<block>/<rate>` and
+   `PULSE_LATENCY_MSEC` before opening the stream, so PipeWire/PulseAudio do not
+   add their usual ~21 ms buffer. Pick the `pipewire` (or `pulse`) device, or a
+   `hw:` device to bypass the sound server completely (then nothing else can use
+   that card). Set those variables yourself to override.
+4. **Sample rate:** keep it equal to the sound server / interface rate
+   (usually 48000) so nothing has to resample.
+5. **Pitch shifter window:** the only module that delays the voice (about half
+   its window). 20 ms window = +10 ms. Go down to 10 ms for speech if the slight
+   roughness is acceptable.
+6. Reverb pre-delay, echo and doubler only delay the *wet* copy, not your voice.
+7. Close CPU-heavy apps; the audio runs in Python, so a busy machine causes dropouts first.
+
+What the app does for you while streaming: lowers Python's GIL switch interval
+to 0.5 ms (the GUI thread can no longer hold the audio thread for 5 ms), freezes
+the garbage collector's start-up objects and raises its thresholds (no
+collection pauses in the callback), builds every module's buffers before the
+first callback, and turns off PortAudio clipping and dithering.
 
 ### Sending the voice to OBS, Discord, a stream
 
@@ -139,5 +166,6 @@ The GUI test runs offscreen and is skipped if PyQt6 or the kit is missing.
 - The pitch shifter is the low-latency delay-line type: a little warble on big
   shifts, and formants move with the pitch.
 - The limiter has no look-ahead; a hard clip at the ceiling catches what gets through.
-- Total CPU for all 14 modules at once is about 10% of real time on one core
-  (measured in a test container, 256-sample blocks at 48 kHz).
+- CPU for all 14 modules at once, measured in a test container at 48 kHz:
+  about 210 us per callback, i.e. 16 % of the time budget at 64-sample blocks,
+  9 % at 128. A typical voice chain (8 modules) is roughly half of that.

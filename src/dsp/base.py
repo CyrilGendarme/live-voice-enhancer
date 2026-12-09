@@ -106,6 +106,10 @@ class Module:
     def process_block(self, block: np.ndarray) -> np.ndarray:
         return block
 
+    def latency_samples(self) -> float:
+        """Delay this module adds to the signal path, in samples (0 for most modules)."""
+        return 0.0
+
     # Analyzers and dynamics override this to give the GUI read-outs.
     def readouts(self) -> dict[str, str]:
         return {}
