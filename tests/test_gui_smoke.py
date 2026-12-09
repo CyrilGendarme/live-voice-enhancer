@@ -90,3 +90,26 @@ def test_every_parameter_and_io_field_has_help(window):
     io_icons = window.io_panel.findChildren(HelpIcon)
     assert len(io_icons) >= 14 and all(i.toolTip() for i in io_icons)
     assert window.chain_panel.type_help.toolTip()
+
+
+def test_process_file_dialog(window, tmp_path, app):
+    import time
+
+    import numpy as np
+    sf = pytest.importorskip("soundfile")
+
+    src = tmp_path / "take.wav"
+    sf.write(str(src), 0.2 * np.sin(np.linspace(0, 2000, 24_000)), 48_000)
+    window.open_file_processor()
+    dialog = window._file_dialog
+    dialog.set_input(src)
+    assert dialog.output_edit.text().endswith("take_processed.wav")
+    dialog.tail_spin.setValue(0.5)
+    dialog._start()
+    deadline = time.time() + 20
+    while dialog.cancel_button.isEnabled() and time.time() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert (tmp_path / "take_processed.wav").is_file(), dialog.result_label.text()
+    assert "Saved" in dialog.result_label.text()
+    dialog.close()

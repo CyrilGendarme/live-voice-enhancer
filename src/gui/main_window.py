@@ -16,6 +16,7 @@ from src.engine.audio_engine import AudioEngine
 from src.engine.chain import Chain
 
 from .chain_panel import ChainPanel
+from .file_processor import FileProcessorDialog
 from .io_panel import IOPanel
 from .module_editor import ModuleEditor
 
@@ -64,6 +65,7 @@ class MainWindow(AppShell):
 
         # Header buttons are added right to left.
         self.add_header_button("Save preset", self.save_preset, variant=None)
+        self.add_header_button("Process file…", self.open_file_processor, variant=None)
         self.add_header_button("Load preset", self.load_preset, variant=None)
         self.start_button = self.add_header_button("Start", self.toggle_stream, variant="success")
 
@@ -141,6 +143,14 @@ class MainWindow(AppShell):
     def _on_chain_changed(self) -> None:
         self._save_last_chain()
         self._show_latency()
+
+    # ── Files ────────────────────────────────────────────────────────────
+    def open_file_processor(self) -> None:
+        if getattr(self, "_file_dialog", None) is None:
+            self._file_dialog = FileProcessorDialog(self.chain.to_dict, self)
+        self._file_dialog.show()
+        self._file_dialog.raise_()
+        self._file_dialog.activateWindow()
 
     # ── Presets ──────────────────────────────────────────────────────────
     def save_preset(self) -> None:

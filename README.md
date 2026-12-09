@@ -53,6 +53,23 @@ python app.py
 
 Use headphones: a mic feeding speakers in the same room will howl.
 
+## Processing a file
+
+**Process file…** (header) runs the current chain on a recording instead of the
+mic and saves the result: pick the input (wav, flac, ogg, mp3, aiff), the output
+(`<name>_processed.wav` by default; the extension picks wav / flac / ogg / mp3 / aiff),
+then **Process**. The live stream is not affected and can keep running.
+
+- Stereo files stay stereo: each channel goes through its own copy of the chain.
+- **Tail** adds silence at the end so reverb and echo are not cut.
+- **Remove the chain's delay** shifts the result back by what the pitch shifter
+  adds, so it lines up with the original (e.g. under a video).
+- **Normalize** sets the loudest peak to a level; otherwise a warning appears if
+  the result clipped.
+- Two players let you compare the original and the processed file.
+
+The same is available from code: `src.engine.offline.render_file(chain.to_dict(), "in.wav", "out.wav")`.
+
 ## Latency (getting as close to real time as possible)
 
 The **Latency** line (after Start) shows the full mic-to-output delay:
@@ -136,6 +153,7 @@ src/dsp/analysis.py         analyzer + pitch detection
 src/dsp/registry.py         list of module types shown in the GUI
 src/engine/chain.py         the chain (lock-free swaps, presets)
 src/engine/audio_engine.py  sounddevice duplex stream
+src/engine/offline.py       apply the chain to a file
 src/gui/                    PyQt6 + qt_ui_kit window
 tests/                      pytest (DSP, chain, engine callback, GUI offscreen)
 ```
