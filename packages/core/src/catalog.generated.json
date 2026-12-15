@@ -1,0 +1,881 @@
+{
+ "modules": [
+  {
+   "type": "gain",
+   "displayName": "Gain",
+   "category": "Dynamics",
+   "description": "Plain volume change. Put one at the start to set the input level.",
+   "params": [
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "kind": "float",
+     "default": 0.0,
+     "min": -40.0,
+     "max": 30.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Volume change in decibels. +6 dB is about twice as loud, -6 dB half as loud."
+    },
+    {
+     "name": "invert",
+     "label": "Invert polarity",
+     "kind": "bool",
+     "default": false,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Flips the waveform upside down. Only useful when mixing with another mic picking up the same voice."
+    }
+   ]
+  },
+  {
+   "type": "noise_gate",
+   "displayName": "Noise gate",
+   "category": "Dynamics",
+   "description": "Mutes (or lowers) the signal between phrases to remove background noise and hiss.",
+   "params": [
+    {
+     "name": "threshold_db",
+     "label": "Threshold",
+     "kind": "float",
+     "default": -50.0,
+     "min": -90.0,
+     "max": 0.0,
+     "unit": "dBFS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Level above which the gate opens. Set it just above the background noise, watching the input meter while you stay silent."
+    },
+    {
+     "name": "range_db",
+     "label": "Range",
+     "kind": "float",
+     "default": 40.0,
+     "min": 0.0,
+     "max": 90.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "How much the gate lowers the signal when closed."
+    },
+    {
+     "name": "attack_ms",
+     "label": "Attack",
+     "kind": "float",
+     "default": 2.0,
+     "min": 0.1,
+     "max": 50.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 1,
+     "choices": [],
+     "help": "How fast the gate opens when you start talking. Too slow cuts the first consonant."
+    },
+    {
+     "name": "hold_ms",
+     "label": "Hold",
+     "kind": "float",
+     "default": 80.0,
+     "min": 0.0,
+     "max": 500.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 0,
+     "choices": [],
+     "help": "How long the gate stays open after you go quiet, so word endings and short pauses are not chopped."
+    },
+    {
+     "name": "release_ms",
+     "label": "Release",
+     "kind": "float",
+     "default": 120.0,
+     "min": 5.0,
+     "max": 1000.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "How fast the gate closes once the hold is over. Longer is smoother."
+    }
+   ]
+  },
+  {
+   "type": "eq_band",
+   "displayName": "EQ / Filter",
+   "category": "Filter",
+   "description": "One filter band. High-pass around 80 Hz removes rumble and plosives, a peak around 3 kHz adds presence, a high shelf adds air, a cut around 300 Hz removes boxiness.",
+   "params": [
+    {
+     "name": "type",
+     "label": "Type",
+     "kind": "choice",
+     "default": "peak",
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [
+      "peak",
+      "low shelf",
+      "high shelf",
+      "high-pass",
+      "low-pass",
+      "band-pass",
+      "notch"
+     ],
+     "help": "peak: boost or cut around the frequency. low/high shelf: everything below/above. high-pass: removes below (rumble). low-pass: removes above (hiss). band-pass: keeps only around it. notch: removes a narrow band (hum)."
+    },
+    {
+     "name": "freq",
+     "label": "Frequency",
+     "kind": "float",
+     "default": 1000.0,
+     "min": 20.0,
+     "max": 20000.0,
+     "unit": "Hz",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "Centre or corner frequency. Voice: 80-120 Hz rumble, 200-400 Hz boxiness, 2-5 kHz presence and clarity, 8-12 kHz air."
+    },
+    {
+     "name": "gain_db",
+     "label": "Gain",
+     "kind": "float",
+     "default": 0.0,
+     "min": -24.0,
+     "max": 24.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Used by peak and shelf types."
+    },
+    {
+     "name": "q",
+     "label": "Q",
+     "kind": "float",
+     "default": 0.707,
+     "min": 0.1,
+     "max": 12.0,
+     "unit": "",
+     "log": true,
+     "decimals": 2,
+     "choices": [],
+     "help": "Bandwidth: higher is narrower."
+    }
+   ]
+  },
+  {
+   "type": "de_esser",
+   "displayName": "De-esser",
+   "category": "Dynamics",
+   "description": "Turns down harsh 's' and 't' sounds only. Tick 'Listen to band' to hear what it detects, move the frequency to the harshest spot, then lower the threshold.",
+   "params": [
+    {
+     "name": "freq",
+     "label": "Frequency",
+     "kind": "float",
+     "default": 6500.0,
+     "min": 2000.0,
+     "max": 12000.0,
+     "unit": "Hz",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "Where the harsh 's' sounds are, usually 5-8 kHz. Tick 'Listen to band' and move this until the 's' sounds loudest."
+    },
+    {
+     "name": "q",
+     "label": "Q",
+     "kind": "float",
+     "default": 2.0,
+     "min": 0.5,
+     "max": 8.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Width of the detected band. Higher is narrower and more targeted."
+    },
+    {
+     "name": "threshold_db",
+     "label": "Threshold",
+     "kind": "float",
+     "default": -30.0,
+     "min": -60.0,
+     "max": 0.0,
+     "unit": "dBFS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Level of the 's' band above which it is turned down. Lower = acts more often."
+    },
+    {
+     "name": "max_reduction_db",
+     "label": "Max reduction",
+     "kind": "float",
+     "default": 9.0,
+     "min": 0.0,
+     "max": 24.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Most the 's' band can be turned down. 6-10 dB is usually enough; more sounds lispy."
+    },
+    {
+     "name": "attack_ms",
+     "label": "Attack",
+     "kind": "float",
+     "default": 1.0,
+     "min": 0.1,
+     "max": 20.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 1,
+     "choices": [],
+     "help": "How fast the reduction kicks in. Keep it short to catch the start of the 's'."
+    },
+    {
+     "name": "release_ms",
+     "label": "Release",
+     "kind": "float",
+     "default": 80.0,
+     "min": 10.0,
+     "max": 500.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "How fast it lets go after the 's'."
+    },
+    {
+     "name": "listen",
+     "label": "Listen to band",
+     "kind": "bool",
+     "default": false,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Play only the detected band to find the right frequency. Untick before going live."
+    }
+   ]
+  },
+  {
+   "type": "compressor",
+   "displayName": "Compressor",
+   "category": "Dynamics",
+   "description": "Evens out the voice level: loud parts are turned down, then make-up gain brings everything up.",
+   "params": [
+    {
+     "name": "threshold_db",
+     "label": "Threshold",
+     "kind": "float",
+     "default": -20.0,
+     "min": -60.0,
+     "max": 0.0,
+     "unit": "dBFS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Level above which the voice is turned down. Lower = more of your voice is compressed."
+    },
+    {
+     "name": "ratio",
+     "label": "Ratio",
+     "kind": "float",
+     "default": 3.0,
+     "min": 1.0,
+     "max": 20.0,
+     "unit": ":1",
+     "log": true,
+     "decimals": 1,
+     "choices": [],
+     "help": "How strongly: at 4:1, 4 dB over the threshold comes out as 1 dB over. 2-4:1 natural, 6:1+ radio-like."
+    },
+    {
+     "name": "knee_db",
+     "label": "Knee",
+     "kind": "float",
+     "default": 6.0,
+     "min": 0.0,
+     "max": 24.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Softens the transition around the threshold. 0 = hard, 6-12 dB = gentle."
+    },
+    {
+     "name": "attack_ms",
+     "label": "Attack",
+     "kind": "float",
+     "default": 5.0,
+     "min": 0.1,
+     "max": 100.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 1,
+     "choices": [],
+     "help": "How fast it reacts to a loud sound. Very short flattens consonants; 5-20 ms keeps them punchy."
+    },
+    {
+     "name": "release_ms",
+     "label": "Release",
+     "kind": "float",
+     "default": 120.0,
+     "min": 10.0,
+     "max": 1000.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "How fast it stops reducing after a loud sound. Too short pumps, too long sounds squashed."
+    },
+    {
+     "name": "makeup_db",
+     "label": "Make-up gain",
+     "kind": "float",
+     "default": 4.0,
+     "min": 0.0,
+     "max": 30.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Gain added after compression to bring the overall level back up. Roughly the gain reduction shown below."
+    }
+   ]
+  },
+  {
+   "type": "auto_gain",
+   "displayName": "Auto gain (AGC)",
+   "category": "Dynamics",
+   "description": "Analysis-driven level rider: measures the voice level and slowly moves the gain toward the target. Stops adjusting below the noise floor so silence is not boosted.",
+   "params": [
+    {
+     "name": "target_db",
+     "label": "Target level",
+     "kind": "float",
+     "default": -20.0,
+     "min": -40.0,
+     "max": -6.0,
+     "unit": "dBFS RMS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Average voice level it aims for. -20 dBFS is a good live level; put a limiter after it."
+    },
+    {
+     "name": "max_gain_db",
+     "label": "Max boost",
+     "kind": "float",
+     "default": 18.0,
+     "min": 0.0,
+     "max": 40.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Most it is allowed to boost a quiet voice."
+    },
+    {
+     "name": "max_cut_db",
+     "label": "Max cut",
+     "kind": "float",
+     "default": 12.0,
+     "min": 0.0,
+     "max": 40.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Most it is allowed to turn down a loud voice."
+    },
+    {
+     "name": "noise_floor_db",
+     "label": "Noise floor",
+     "kind": "float",
+     "default": -55.0,
+     "min": -90.0,
+     "max": -20.0,
+     "unit": "dBFS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Below this level it freezes, so silence and background noise are not boosted."
+    },
+    {
+     "name": "speed_ms",
+     "label": "Speed",
+     "kind": "float",
+     "default": 1500.0,
+     "min": 100.0,
+     "max": 10000.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "How fast it follows level changes. Slow (1-3 s) rides the level like an engineer; fast starts behaving like a compressor."
+    }
+   ]
+  },
+  {
+   "type": "limiter",
+   "displayName": "Limiter",
+   "category": "Dynamics",
+   "description": "Last safety stage: stops peaks from going over the ceiling (no clipping on the stream).",
+   "params": [
+    {
+     "name": "threshold_db",
+     "label": "Threshold",
+     "kind": "float",
+     "default": -6.0,
+     "min": -30.0,
+     "max": 0.0,
+     "unit": "dBFS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Level where limiting starts. The make-up gain brings it up to the ceiling."
+    },
+    {
+     "name": "ceiling_db",
+     "label": "Ceiling",
+     "kind": "float",
+     "default": -1.0,
+     "min": -12.0,
+     "max": 0.0,
+     "unit": "dBFS",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Output never goes above this. -1 dBFS leaves a safety margin for streaming encoders."
+    },
+    {
+     "name": "attack_ms",
+     "label": "Attack",
+     "kind": "float",
+     "default": 0.5,
+     "min": 0.1,
+     "max": 10.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 1,
+     "choices": [],
+     "help": "How fast it clamps peaks. Keep it short; anything faster is caught by a hard clip."
+    },
+    {
+     "name": "release_ms",
+     "label": "Release",
+     "kind": "float",
+     "default": 80.0,
+     "min": 10.0,
+     "max": 1000.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "How fast it recovers after a peak."
+    }
+   ]
+  },
+  {
+   "type": "saturation",
+   "displayName": "Saturation",
+   "category": "Character",
+   "description": "Soft tape-like distortion for warmth. Low drive and mix for a subtle effect.",
+   "params": [
+    {
+     "name": "drive_db",
+     "label": "Drive",
+     "kind": "float",
+     "default": 6.0,
+     "min": 0.0,
+     "max": 36.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "How hard the signal is pushed into the soft clipper. More drive = more distortion."
+    },
+    {
+     "name": "tone_hz",
+     "label": "Tone",
+     "kind": "float",
+     "default": 8000.0,
+     "min": 1000.0,
+     "max": 18000.0,
+     "unit": "Hz",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "Low-pass after the distortion to tame fizz."
+    },
+    {
+     "name": "mix",
+     "label": "Mix",
+     "kind": "float",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Balance between your untouched voice (0) and the effect (1)."
+    },
+    {
+     "name": "output_db",
+     "label": "Output",
+     "kind": "float",
+     "default": -3.0,
+     "min": -24.0,
+     "max": 12.0,
+     "unit": "dB",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Level after the effect, to compensate for the extra loudness of the drive."
+    }
+   ]
+  },
+  {
+   "type": "pitch_shift",
+   "displayName": "Pitch shifter",
+   "category": "Pitch",
+   "description": "Moves the voice up or down. +/-2 to 4 semitones for character, +/-12 for effects. The window sets the delay this module adds (about half of it): shorter is closer to real time, longer sounds smoother on low voices.",
+   "params": [
+    {
+     "name": "semitones",
+     "label": "Pitch",
+     "kind": "float",
+     "default": -3.0,
+     "min": -12.0,
+     "max": 12.0,
+     "unit": "st",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Pitch change in semitones. 12 = one octave. Negative = deeper voice."
+    },
+    {
+     "name": "cents",
+     "label": "Fine tune",
+     "kind": "float",
+     "default": 0.0,
+     "min": -100.0,
+     "max": 100.0,
+     "unit": "cents",
+     "log": false,
+     "decimals": 0,
+     "choices": [],
+     "help": "Fine adjustment, 100 cents = 1 semitone."
+    },
+    {
+     "name": "window_ms",
+     "label": "Window",
+     "kind": "float",
+     "default": 20.0,
+     "min": 5.0,
+     "max": 100.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 0,
+     "choices": [],
+     "help": "Length of the grains. It delays your voice by about half of it (20 ms -> +10 ms). Shorter = closer to real time but rougher, longer = smoother."
+    },
+    {
+     "name": "mix",
+     "label": "Mix",
+     "kind": "float",
+     "default": 1.0,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Balance between your untouched voice (0) and the effect (1). Below 1 you hear both voices."
+    }
+   ]
+  },
+  {
+   "type": "doubler",
+   "displayName": "Doubler / chorus",
+   "category": "Time",
+   "description": "A slightly delayed, wobbling copy of the voice for a thicker sound.",
+   "params": [
+    {
+     "name": "delay_ms",
+     "label": "Delay",
+     "kind": "float",
+     "default": 18.0,
+     "min": 5.0,
+     "max": 40.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "Delay of the copy. 10-25 ms sounds like a second take, above 30 ms like a slap echo."
+    },
+    {
+     "name": "depth_ms",
+     "label": "Depth",
+     "kind": "float",
+     "default": 3.0,
+     "min": 0.0,
+     "max": 10.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 1,
+     "choices": [],
+     "help": "How much the copy's delay wobbles. More = more chorus-like movement."
+    },
+    {
+     "name": "rate_hz",
+     "label": "Rate",
+     "kind": "float",
+     "default": 0.6,
+     "min": 0.05,
+     "max": 5.0,
+     "unit": "Hz",
+     "log": true,
+     "decimals": 2,
+     "choices": [],
+     "help": "Speed of the wobble."
+    },
+    {
+     "name": "mix",
+     "label": "Mix",
+     "kind": "float",
+     "default": 0.35,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Balance between your untouched voice (0) and the effect (1)."
+    }
+   ]
+  },
+  {
+   "type": "delay",
+   "displayName": "Echo / delay",
+   "category": "Time",
+   "description": "Repeats of the voice. Feedback sets how many repeats; tone darkens each repeat.",
+   "params": [
+    {
+     "name": "time_ms",
+     "label": "Time",
+     "kind": "float",
+     "default": 280.0,
+     "min": 20.0,
+     "max": 1500.0,
+     "unit": "ms",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "Time between repeats. Only the repeats are delayed, not your voice."
+    },
+    {
+     "name": "feedback",
+     "label": "Feedback",
+     "kind": "float",
+     "default": 0.35,
+     "min": 0.0,
+     "max": 0.95,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "How much of each repeat is fed back: 0 = one echo, 0.5 = several, 0.9 = very long tail."
+    },
+    {
+     "name": "tone_hz",
+     "label": "Tone",
+     "kind": "float",
+     "default": 5000.0,
+     "min": 500.0,
+     "max": 18000.0,
+     "unit": "Hz",
+     "log": true,
+     "decimals": 0,
+     "choices": [],
+     "help": "Low-pass on the repeats: lower makes each repeat darker, like tape echo."
+    },
+    {
+     "name": "mix",
+     "label": "Mix",
+     "kind": "float",
+     "default": 0.25,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Balance between your untouched voice (0) and the effect (1)."
+    }
+   ]
+  },
+  {
+   "type": "reverb",
+   "displayName": "Reverb",
+   "category": "Time",
+   "description": "Room ambience (Freeverb-style). Keep the mix low for a natural voice.",
+   "params": [
+    {
+     "name": "room",
+     "label": "Room size",
+     "kind": "float",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Size of the virtual room: longer tail when higher."
+    },
+    {
+     "name": "damping",
+     "label": "Damping",
+     "kind": "float",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Higher is a darker, softer room."
+    },
+    {
+     "name": "pre_delay_ms",
+     "label": "Pre-delay",
+     "kind": "float",
+     "default": 10.0,
+     "min": 0.0,
+     "max": 100.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 0,
+     "choices": [],
+     "help": "Gap before the reverb starts. 10-30 ms keeps the voice clear in front of the room. Delays the reverb only, not your voice."
+    },
+    {
+     "name": "mix",
+     "label": "Mix",
+     "kind": "float",
+     "default": 0.15,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Balance between your untouched voice (0) and the effect (1). 0.05-0.2 for a natural room."
+    }
+   ]
+  },
+  {
+   "type": "ring_mod",
+   "displayName": "Robot (ring mod)",
+   "category": "Character",
+   "description": "Multiplies the voice by a sine wave: metallic, robot-like voice. 30 to 80 Hz for a classic robot.",
+   "params": [
+    {
+     "name": "freq",
+     "label": "Frequency",
+     "kind": "float",
+     "default": 50.0,
+     "min": 5.0,
+     "max": 2000.0,
+     "unit": "Hz",
+     "log": true,
+     "decimals": 1,
+     "choices": [],
+     "help": "Frequency of the sine the voice is multiplied with. 30-80 Hz robot, higher = bell-like/metallic."
+    },
+    {
+     "name": "mix",
+     "label": "Mix",
+     "kind": "float",
+     "default": 1.0,
+     "min": 0.0,
+     "max": 1.0,
+     "unit": "",
+     "log": false,
+     "decimals": 2,
+     "choices": [],
+     "help": "Balance between your untouched voice (0) and the effect (1)."
+    }
+   ]
+  },
+  {
+   "type": "analyzer",
+   "displayName": "Analyzer",
+   "category": "Analysis",
+   "description": "Does not change the sound. Shows level, pitch, brightness and band energies at this point of the chain: put one first and one last to compare before and after.",
+   "params": [
+    {
+     "name": "window_ms",
+     "label": "Analysis window",
+     "kind": "float",
+     "default": 46.0,
+     "min": 20.0,
+     "max": 200.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 0,
+     "choices": [],
+     "help": "How much recent audio each read-out is computed on. Longer is steadier and catches lower pitches, shorter reacts faster. Does not affect the sound or latency."
+    },
+    {
+     "name": "meter_release_ms",
+     "label": "Meter release",
+     "kind": "float",
+     "default": 300.0,
+     "min": 50.0,
+     "max": 2000.0,
+     "unit": "ms",
+     "log": false,
+     "decimals": 0,
+     "choices": [],
+     "help": "How fast the peak and RMS read-outs fall back after a loud sound. Longer is easier to read."
+    }
+   ]
+  }
+ ],
+ "readoutHelp": {
+  "Peak": "Highest sample level recently, in dBFS (0 = digital maximum). Keep peaks under about -3 dBFS.",
+  "RMS": "Average loudness. Speech usually sits 10-20 dB below its peaks.",
+  "Pitch": "Fundamental frequency of the voice and the nearest note (with how many cents off). '-' when there is no clear pitch (silence, 's' sounds, noise).",
+  "Brightness (centroid)": "Spectral centroid: the 'centre of gravity' of the spectrum. Higher = brighter or harsher voice.",
+  "Low band": "Share of energy in 80-300 Hz (warmth, boom), relative to the whole signal.",
+  "Mid band": "Share of energy in 300 Hz-3 kHz (body, intelligibility).",
+  "Presence band": "Share of energy in 3-8 kHz (clarity, also harshness and 's' sounds).",
+  "Air band": "Share of energy in 8-16 kHz (breath, sparkle).",
+  "Gain reduction": "How much the module is turning the voice down right now.",
+  "Reduction": "How much the 's' band is being turned down right now.",
+  "Gate": "open: your voice passes. closed: the signal is lowered by the range.",
+  "Gain": "Gain the gate applies right now (0 dB = fully open).",
+  "Input level": "Voice level the auto gain measures (smoothed over about 0.3 s).",
+  "Applied gain": "Gain the auto gain applies right now."
+ }
+}

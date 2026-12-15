@@ -1,0 +1,582 @@
+{
+ "sampleRate": 48000,
+ "block": 128,
+ "cases": {
+  "gain_default": [
+   {
+    "type": "gain",
+    "params": {}
+   }
+  ],
+  "noise_gate_default": [
+   {
+    "type": "noise_gate",
+    "params": {}
+   }
+  ],
+  "eq_band_default": [
+   {
+    "type": "eq_band",
+    "params": {}
+   }
+  ],
+  "de_esser_default": [
+   {
+    "type": "de_esser",
+    "params": {}
+   }
+  ],
+  "compressor_default": [
+   {
+    "type": "compressor",
+    "params": {}
+   }
+  ],
+  "auto_gain_default": [
+   {
+    "type": "auto_gain",
+    "params": {}
+   }
+  ],
+  "limiter_default": [
+   {
+    "type": "limiter",
+    "params": {}
+   }
+  ],
+  "saturation_default": [
+   {
+    "type": "saturation",
+    "params": {}
+   }
+  ],
+  "pitch_shift_default": [
+   {
+    "type": "pitch_shift",
+    "params": {}
+   }
+  ],
+  "doubler_default": [
+   {
+    "type": "doubler",
+    "params": {}
+   }
+  ],
+  "delay_default": [
+   {
+    "type": "delay",
+    "params": {}
+   }
+  ],
+  "reverb_default": [
+   {
+    "type": "reverb",
+    "params": {}
+   }
+  ],
+  "ring_mod_default": [
+   {
+    "type": "ring_mod",
+    "params": {}
+   }
+  ],
+  "analyzer_default": [
+   {
+    "type": "analyzer",
+    "params": {}
+   }
+  ],
+  "eq_peak": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "peak",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "eq_low_shelf": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "low shelf",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "eq_high_shelf": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "high shelf",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "eq_high-pass": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "high-pass",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "eq_low-pass": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "low-pass",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "eq_band-pass": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "band-pass",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "eq_notch": [
+   {
+    "type": "eq_band",
+    "params": {
+     "type": "notch",
+     "freq": 900.0,
+     "gain_db": 6.0,
+     "q": 1.5
+    }
+   }
+  ],
+  "gain_invert": [
+   {
+    "type": "gain",
+    "params": {
+     "gain_db": 6.0,
+     "invert": true
+    }
+   }
+  ],
+  "gate_hard": [
+   {
+    "type": "noise_gate",
+    "params": {
+     "threshold_db": -20.0,
+     "range_db": 90.0,
+     "hold_ms": 10.0
+    }
+   }
+  ],
+  "compressor_hard": [
+   {
+    "type": "compressor",
+    "params": {
+     "threshold_db": -30.0,
+     "ratio": 10.0,
+     "knee_db": 0.0,
+     "attack_ms": 1.0
+    }
+   }
+  ],
+  "deesser_listen": [
+   {
+    "type": "de_esser",
+    "params": {
+     "listen": true
+    }
+   }
+  ],
+  "deesser_active": [
+   {
+    "type": "de_esser",
+    "params": {
+     "threshold_db": -45.0
+    }
+   }
+  ],
+  "pitch_up": [
+   {
+    "type": "pitch_shift",
+    "params": {
+     "semitones": 5.0,
+     "cents": 20.0,
+     "window_ms": 30.0
+    }
+   }
+  ],
+  "pitch_mix": [
+   {
+    "type": "pitch_shift",
+    "params": {
+     "semitones": -7.0,
+     "mix": 0.5
+    }
+   }
+  ],
+  "delay_short": [
+   {
+    "type": "delay",
+    "params": {
+     "time_ms": 50.0,
+     "feedback": 0.7,
+     "mix": 0.5
+    }
+   }
+  ],
+  "reverb_big": [
+   {
+    "type": "reverb",
+    "params": {
+     "room": 0.9,
+     "pre_delay_ms": 0.0,
+     "mix": 0.6
+    }
+   }
+  ],
+  "ring_fast": [
+   {
+    "type": "ring_mod",
+    "params": {
+     "freq": 440.0,
+     "mix": 0.7
+    }
+   }
+  ],
+  "preset_clean_voice": [
+   {
+    "type": "analyzer",
+    "enabled": true,
+    "params": {
+     "window_ms": 46.0,
+     "meter_release_ms": 300.0
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "high-pass",
+     "freq": 80.0,
+     "gain_db": 0.0,
+     "q": 0.707
+    }
+   },
+   {
+    "type": "noise_gate",
+    "enabled": true,
+    "params": {
+     "threshold_db": -50.0,
+     "range_db": 40.0,
+     "attack_ms": 2.0,
+     "hold_ms": 80.0,
+     "release_ms": 120.0
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "peak",
+     "freq": 300.0,
+     "gain_db": -3.0,
+     "q": 1.0
+    }
+   },
+   {
+    "type": "compressor",
+    "enabled": true,
+    "params": {
+     "threshold_db": -20.0,
+     "ratio": 3.0,
+     "knee_db": 6.0,
+     "attack_ms": 5.0,
+     "release_ms": 120.0,
+     "makeup_db": 4.0
+    }
+   },
+   {
+    "type": "de_esser",
+    "enabled": true,
+    "params": {
+     "freq": 6500.0,
+     "q": 2.0,
+     "threshold_db": -30.0,
+     "max_reduction_db": 9.0,
+     "attack_ms": 1.0,
+     "release_ms": 80.0,
+     "listen": false
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "peak",
+     "freq": 3000.0,
+     "gain_db": 3.0,
+     "q": 1.0
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "high shelf",
+     "freq": 10000.0,
+     "gain_db": 2.0,
+     "q": 0.707
+    }
+   },
+   {
+    "type": "limiter",
+    "enabled": true,
+    "params": {
+     "threshold_db": -6.0,
+     "ceiling_db": -1.0,
+     "attack_ms": 0.5,
+     "release_ms": 80.0
+    }
+   },
+   {
+    "type": "analyzer",
+    "enabled": true,
+    "params": {
+     "window_ms": 46.0,
+     "meter_release_ms": 300.0
+    }
+   }
+  ],
+  "preset_deep_voice": [
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "high-pass",
+     "freq": 70.0,
+     "gain_db": 0.0,
+     "q": 0.707
+    }
+   },
+   {
+    "type": "pitch_shift",
+    "enabled": true,
+    "params": {
+     "semitones": -4.0,
+     "cents": 0.0,
+     "window_ms": 25.0,
+     "mix": 1.0
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "low shelf",
+     "freq": 150.0,
+     "gain_db": 3.0,
+     "q": 0.707
+    }
+   },
+   {
+    "type": "compressor",
+    "enabled": true,
+    "params": {
+     "threshold_db": -20.0,
+     "ratio": 3.0,
+     "knee_db": 6.0,
+     "attack_ms": 5.0,
+     "release_ms": 120.0,
+     "makeup_db": 4.0
+    }
+   },
+   {
+    "type": "reverb",
+    "enabled": true,
+    "params": {
+     "room": 0.5,
+     "damping": 0.5,
+     "pre_delay_ms": 10.0,
+     "mix": 0.08
+    }
+   },
+   {
+    "type": "limiter",
+    "enabled": true,
+    "params": {
+     "threshold_db": -6.0,
+     "ceiling_db": -1.0,
+     "attack_ms": 0.5,
+     "release_ms": 80.0
+    }
+   }
+  ],
+  "preset_radio_voice": [
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "high-pass",
+     "freq": 120.0,
+     "gain_db": 0.0,
+     "q": 0.707
+    }
+   },
+   {
+    "type": "compressor",
+    "enabled": true,
+    "params": {
+     "threshold_db": -28.0,
+     "ratio": 6.0,
+     "knee_db": 6.0,
+     "attack_ms": 5.0,
+     "release_ms": 120.0,
+     "makeup_db": 10.0
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "peak",
+     "freq": 180.0,
+     "gain_db": 4.0,
+     "q": 0.8
+    }
+   },
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "peak",
+     "freq": 3500.0,
+     "gain_db": 4.0,
+     "q": 1.2
+    }
+   },
+   {
+    "type": "de_esser",
+    "enabled": true,
+    "params": {
+     "freq": 6500.0,
+     "q": 2.0,
+     "threshold_db": -30.0,
+     "max_reduction_db": 9.0,
+     "attack_ms": 1.0,
+     "release_ms": 80.0,
+     "listen": false
+    }
+   },
+   {
+    "type": "saturation",
+    "enabled": true,
+    "params": {
+     "drive_db": 4.0,
+     "tone_hz": 8000.0,
+     "mix": 0.3,
+     "output_db": -3.0
+    }
+   },
+   {
+    "type": "limiter",
+    "enabled": true,
+    "params": {
+     "threshold_db": -6.0,
+     "ceiling_db": -1.0,
+     "attack_ms": 0.5,
+     "release_ms": 80.0
+    }
+   },
+   {
+    "type": "analyzer",
+    "enabled": true,
+    "params": {
+     "window_ms": 46.0,
+     "meter_release_ms": 300.0
+    }
+   }
+  ],
+  "preset_robot": [
+   {
+    "type": "eq_band",
+    "enabled": true,
+    "params": {
+     "type": "high-pass",
+     "freq": 100.0,
+     "gain_db": 0.0,
+     "q": 0.707
+    }
+   },
+   {
+    "type": "compressor",
+    "enabled": true,
+    "params": {
+     "threshold_db": -20.0,
+     "ratio": 6.0,
+     "knee_db": 6.0,
+     "attack_ms": 5.0,
+     "release_ms": 120.0,
+     "makeup_db": 4.0
+    }
+   },
+   {
+    "type": "ring_mod",
+    "enabled": true,
+    "params": {
+     "freq": 45.0,
+     "mix": 1.0
+    }
+   },
+   {
+    "type": "doubler",
+    "enabled": true,
+    "params": {
+     "delay_ms": 18.0,
+     "depth_ms": 3.0,
+     "rate_hz": 0.6,
+     "mix": 0.3
+    }
+   },
+   {
+    "type": "delay",
+    "enabled": true,
+    "params": {
+     "time_ms": 90.0,
+     "feedback": 0.2,
+     "tone_hz": 5000.0,
+     "mix": 0.15
+    }
+   },
+   {
+    "type": "limiter",
+    "enabled": true,
+    "params": {
+     "threshold_db": -6.0,
+     "ceiling_db": -1.0,
+     "attack_ms": 0.5,
+     "release_ms": 80.0
+    }
+   }
+  ]
+ },
+ "pitch": {
+  "start": 4800,
+  "length": 2208,
+  "hz": 150.00000592709915,
+  "clarity": 0.9999234210928127
+ }
+}

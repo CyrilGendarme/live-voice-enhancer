@@ -1,0 +1,25 @@
+{
+  "name": "live-voice-enhancer",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Popuri Live Voice Enhancer: TS DSP core, web UI, Electron desktop, Expo mobile. The Python app (src/, app.py) is kept as the reference.",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/desktop",
+    "apps/mobile"
+  ],
+  "scripts": {
+    "test": "npm run test -w @lve/core",
+    "build:core": "npm run build -w @lve/core",
+    "build:web": "npm run build -w @lve/web",
+    "dev:web": "npm run dev -w @lve/web",
+    "desktop": "npm run build:web && npm run start -w @lve/desktop",
+    "dist:desktop": "npm run build:web && npm run dist -w @lve/desktop",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

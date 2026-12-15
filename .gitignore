@@ -3,3 +3,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+node_modules/
+dist/
+dist-electron/
+release/
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.tsbuildinfo

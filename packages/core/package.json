@@ -1,0 +1,22 @@
+{
+  "name": "@lve/core",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Live Voice Enhancer DSP: module chain, presets, offline render. Pure TS, no platform APIs.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "bench": "vitest bench --run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
