@@ -217,3 +217,16 @@ The GUI test runs offscreen and is skipped if PyQt6 or the kit is missing.
 - CPU for all 14 modules at once, measured in a test container at 48 kHz:
   about 210 us per callback, i.e. 16 % of the time budget at 64-sample blocks,
   9 % at 128. A typical voice chain (8 modules) is roughly half of that.
+
+### Desktop audio engines
+
+The desktop app has two engines, picked in the Audio panel:
+
+- **Native (low latency)**: RtAudio (prebuilt `audify` N-API binary, no compiler needed) in a worker
+  thread of the Electron main process, running the same `@lve/core` chain. Drivers: ASIO (when an ASIO
+  driver is installed), WASAPI (shared or exclusive) and DirectSound, with a buffer size from 32 to 512.
+- **Browser (Web Audio)**: Chromium's AudioWorklet, the same engine as the web build.
+
+Measured round trip through a VB-Audio cable loopback (`LVE_LATENCY_TEST=1 npm run desktop`):
+Web Audio ~90 ms, native WASAPI 128 ~107 ms (exclusive ~104 ms). The cable itself is the bottleneck in
+that setup, so judge the real numbers with an audio interface and its ASIO driver.

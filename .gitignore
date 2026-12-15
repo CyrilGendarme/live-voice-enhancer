@@ -11,3 +11,4 @@ release/
 apps/mobile/android/
 apps/mobile/ios/
 *.tsbuildinfo
+apps/desktop/src/native-audio.cjs

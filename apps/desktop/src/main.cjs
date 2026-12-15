@@ -5,6 +5,7 @@ const path = require("node:path");
 const fs = require("node:fs/promises");
 const { pathToFileURL } = require("node:url");
 const { showSplash } = require("./splash.cjs");
+const { registerNativeAudio, shutdownNativeAudio } = require("./native-bridge.cjs");
 
 const APP_NAME = "Live Voice Enhancer";
 const WEB_DIR = app.isPackaged
@@ -102,6 +103,7 @@ ipcMain.handle("save-file", async (e, name, data) => {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   registerAppProtocol();
+  registerNativeAudio();
   // Microphone and output-device selection are what this app is for; deny everything else.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(["media", "speaker-selection", "audioCapture"].includes(permission));
@@ -113,6 +115,8 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+app.on("before-quit", () => { shutdownNativeAudio(); });
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

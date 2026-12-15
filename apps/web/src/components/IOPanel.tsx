@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { useCallback, useEffect, useState } from "react";
 import { TbMicrophone, TbPlayerStop, TbRuler } from "react-icons/tb";
 import { engine, type Devices } from "../engine/audioEngine";
+import { desktop, type NativeApi, type NativeDeviceList } from "../state/platform";
 import { useEngineStatus } from "../engine/useStatus";
 import { store, useAppState } from "../state/store";
 import classes from "../styles/App.module.css";
@@ -10,6 +11,8 @@ import { Meter } from "./Meter";
 import { HelpIcon } from "./ParamControl";
 
 const RATES = ["0", "44100", "48000", "96000"];
+const FRAMES = ["32", "64", "128", "256", "512"];
+const API_LABEL: Record<NativeApi, string> = { ASIO: "ASIO", WASAPI: "WASAPI", DS: "DirectSound" };
 
 export function IOPanel() {
   const settings = useAppState((s) => s.settings);
@@ -21,6 +24,13 @@ export function IOPanel() {
   const [running, setRunning] = useState(engine.running);
   const [busy, setBusy] = useState(false);
   const [roundTrip, setRoundTrip] = useState<number | null>(null);
+  const [nativeDevs, setNativeDevs] = useState<NativeDeviceList>([]);
+  const canNative = !!desktop?.native;
+  const isNative = canNative && settings.backend === "native";
+
+  useEffect(() => {
+    if (canNative) engine.listNative().then(setNativeDevs).catch(() => setNativeDevs([]));
+  }, [canNative]);
 
   const refreshDevices = useCallback(async () => {
     try {
@@ -91,25 +101,75 @@ export function IOPanel() {
           <Button size="xs" leftSection={<TbMicrophone size={16} />} onClick={start} loading={busy}>Start</Button>
         )}
       </Group>
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
-        <Select size="xs" label="Input" data={devOptions(devices?.inputs, "Microphone")} value={settings.inputDeviceId}
-          allowDeselect={false} onChange={(v) => { store.setSettings({ inputDeviceId: v ?? "default" }); restartIfRunning(); }} />
-        <Select size="xs" label="Output" disabled={!devices?.canPickOutput}
-          description={devices && !devices.canPickOutput ? "Output choice not supported by this browser" : undefined}
-          data={devOptions(devices?.outputs, "Output")} value={settings.outputDeviceId}
-          allowDeselect={false} onChange={(v) => { store.setSettings({ outputDeviceId: v ?? "default" }); restartIfRunning(); }} />
-        <Select size="xs" label="Input channel" value={String(settings.inputChannel)} allowDeselect={false}
-          data={[{ value: "0", label: "Mix all to mono" }, { value: "1", label: "Channel 1" }, { value: "2", label: "Channel 2" }]}
-          onChange={(v) => store.setSettings({ inputChannel: Number(v) })} />
-        <Group grow gap="xs">
-          <Select size="xs" label="Sample rate" value={String(settings.sampleRate)} allowDeselect={false}
-            data={RATES.map((r) => ({ value: r, label: r === "0" ? "Device" : `${Number(r) / 1000} kHz` }))}
-            onChange={(v) => { store.setSettings({ sampleRate: Number(v) }); restartIfRunning(); }} />
-          <Select size="xs" label="Latency" value={settings.latency} allowDeselect={false}
-            data={[{ value: "minimum", label: "Minimum" }, { value: "interactive", label: "Low" }, { value: "balanced", label: "Safe" }]}
-            onChange={(v) => { store.setSettings({ latency: (v ?? "minimum") as never }); restartIfRunning(); }} />
-        </Group>
-      </SimpleGrid>
+      {canNative && (
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" mb="xs">
+          <Select size="xs" label={<>Audio engine <HelpIcon text="Browser: Chromium's Web Audio (simple, but ~90 ms on most Windows machines). Native: RtAudio in a background thread with the same effects, using ASIO, WASAPI or DirectSound. ASIO or WASAPI exclusive gives the lowest latency." /></>}
+            value={settings.backend} allowDeselect={false}
+            data={[{ value: "native", label: "Native (low latency)" }, { value: "browser", label: "Browser (Web Audio)" }]}
+            onChange={(v) => { store.setSettings({ backend: (v ?? "browser") as "browser" | "native" }); restartIfRunning(); }} />
+          {isNative && (
+            <Select size="xs" label="Driver" value={settings.nativeApi} allowDeselect={false}
+              data={nativeDevs.filter((a) => a.devices.length).map((a) => ({ value: a.api, label: API_LABEL[a.api] }))}
+              onChange={(v) => { store.setSettings({ nativeApi: (v ?? "WASAPI") as NativeApi, nativeInputId: -1, nativeOutputId: -1 }); restartIfRunning(); }} />
+          )}
+        </SimpleGrid>
+      )}
+      {isNative ? (
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+          {(() => {
+            const devs = nativeDevs.find((a) => a.api === settings.nativeApi)?.devices ?? [];
+            const opts = (kind: "inputs" | "outputs") => [
+              { value: "-1", label: "System default" },
+              ...devs.filter((d) => d[kind] > 0).map((d) => ({ value: String(d.id), label: d.name })),
+            ];
+            return (
+              <>
+                <Select size="xs" label="Input" data={opts("inputs")} value={String(settings.nativeInputId)} allowDeselect={false}
+                  onChange={(v) => { store.setSettings({ nativeInputId: Number(v) }); restartIfRunning(); }} />
+                <Select size="xs" label="Output" data={opts("outputs")} value={String(settings.nativeOutputId)} allowDeselect={false}
+                  onChange={(v) => { store.setSettings({ nativeOutputId: Number(v) }); restartIfRunning(); }} />
+              </>
+            );
+          })()}
+          <Select size="xs" label="Input channel" value={String(settings.inputChannel)} allowDeselect={false}
+            data={[{ value: "0", label: "Mix all to mono" }, { value: "1", label: "Channel 1" }, { value: "2", label: "Channel 2" }]}
+            onChange={(v) => store.setSettings({ inputChannel: Number(v) })} />
+          <Group grow gap="xs">
+            <Select size="xs" label="Sample rate" value={String(settings.sampleRate)} allowDeselect={false}
+              data={RATES.map((r) => ({ value: r, label: r === "0" ? "Device" : `${Number(r) / 1000} kHz` }))}
+              onChange={(v) => { store.setSettings({ sampleRate: Number(v) }); restartIfRunning(); }} />
+            <Select size="xs" label="Buffer" value={String(settings.frames)} allowDeselect={false}
+              data={FRAMES.map((f) => ({ value: f, label: `${f} samples` }))}
+              onChange={(v) => { store.setSettings({ frames: Number(v) }); restartIfRunning(); }} />
+          </Group>
+          {settings.nativeApi === "WASAPI" && (
+            <Tooltip label="Takes the device for this app only. Much lower latency, but other apps can't play or record on it meanwhile.">
+              <div><Switch size="xs" mt={4} label="Exclusive mode" checked={settings.exclusive}
+                onChange={(e) => { store.setSettings({ exclusive: e.currentTarget.checked }); restartIfRunning(); }} /></div>
+            </Tooltip>
+          )}
+        </SimpleGrid>
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+          <Select size="xs" label="Input" data={devOptions(devices?.inputs, "Microphone")} value={settings.inputDeviceId}
+            allowDeselect={false} onChange={(v) => { store.setSettings({ inputDeviceId: v ?? "default" }); restartIfRunning(); }} />
+          <Select size="xs" label="Output" disabled={!devices?.canPickOutput}
+            description={devices && !devices.canPickOutput ? "Output choice not supported by this browser" : undefined}
+            data={devOptions(devices?.outputs, "Output")} value={settings.outputDeviceId}
+            allowDeselect={false} onChange={(v) => { store.setSettings({ outputDeviceId: v ?? "default" }); restartIfRunning(); }} />
+          <Select size="xs" label="Input channel" value={String(settings.inputChannel)} allowDeselect={false}
+            data={[{ value: "0", label: "Mix all to mono" }, { value: "1", label: "Channel 1" }, { value: "2", label: "Channel 2" }]}
+            onChange={(v) => store.setSettings({ inputChannel: Number(v) })} />
+          <Group grow gap="xs">
+            <Select size="xs" label="Sample rate" value={String(settings.sampleRate)} allowDeselect={false}
+              data={RATES.map((r) => ({ value: r, label: r === "0" ? "Device" : `${Number(r) / 1000} kHz` }))}
+              onChange={(v) => { store.setSettings({ sampleRate: Number(v) }); restartIfRunning(); }} />
+            <Select size="xs" label="Latency" value={settings.latency} allowDeselect={false}
+              data={[{ value: "minimum", label: "Minimum" }, { value: "interactive", label: "Low" }, { value: "balanced", label: "Safe" }]}
+              onChange={(v) => { store.setSettings({ latency: (v ?? "minimum") as never }); restartIfRunning(); }} />
+          </Group>
+        </SimpleGrid>
+      )}
 
       <Stack gap={4} mt="sm">
         <Meter label="In" value={status && running ? status.inputPeak : 0} />
@@ -131,7 +191,7 @@ export function IOPanel() {
 
       <Group gap="xs" mt="sm" className={classes.statsRow}>
         <Tooltip multiline w={300} label={lat
-          ? `Block ${lat.blockMs.toFixed(1)} ms + context ${lat.baseMs.toFixed(1)} ms + output ${lat.outputMs.toFixed(1)} ms + input ${lat.inputMs.toFixed(1)} ms + chain ${lat.chainMs.toFixed(1)} ms (as reported by the browser; the measured round trip is the real number)`
+          ? `Block ${lat.blockMs.toFixed(1)} ms + context ${lat.baseMs.toFixed(1)} ms + output ${lat.outputMs.toFixed(1)} ms + input ${lat.inputMs.toFixed(1)} ms + chain ${lat.chainMs.toFixed(1)} ms (as reported by the ${isNative ? "native engine" : "browser"}; the measured round trip is the real number)`
           : "Start the audio to see the latency."}>
           <Badge variant="outline" color={lat && lat.totalMs > 20 ? "yellow" : "gray"}>
             Latency {lat ? `${lat.totalMs.toFixed(1)} ms` : "-"}

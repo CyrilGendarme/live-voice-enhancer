@@ -3,6 +3,7 @@
  * Asks for the smallest buffers the platform allows (latencyHint 0, no voice processing).
  */
 import type { ChainItem, EngineCommand, EngineStatus } from "@lve/core";
+import { desktop, type NativeApi, type NativeDeviceList } from "../state/platform";
 import workletUrl from "./worklet.ts?worker&url";
 
 export interface StreamSettings {
@@ -13,6 +14,15 @@ export interface StreamSettings {
   latency: "minimum" | "interactive" | "balanced" | "playback";
   /** 1-based input channel, 0 = mix all. */
   inputChannel: number;
+  /** Desktop only: "browser" = Chromium Web Audio, "native" = RtAudio in the main process. */
+  backend: "browser" | "native";
+  nativeApi: NativeApi;
+  nativeInputId: number;
+  nativeOutputId: number;
+  /** Native buffer size in frames. */
+  frames: number;
+  /** WASAPI exclusive mode (lowest WASAPI latency, other apps lose the device). */
+  exclusive: boolean;
 }
 
 export const DEFAULT_SETTINGS: StreamSettings = {
@@ -21,6 +31,12 @@ export const DEFAULT_SETTINGS: StreamSettings = {
   sampleRate: 48000,
   latency: "minimum",
   inputChannel: 0,
+  backend: "browser",
+  nativeApi: "WASAPI",
+  nativeInputId: -1,
+  nativeOutputId: -1,
+  frames: 128,
+  exclusive: false,
 };
 
 export interface LatencyInfo {
@@ -53,9 +69,19 @@ export class AudioEngine {
   private extra: EngineCommand[] = [];
   settings = DEFAULT_SETTINGS;
   lastStatus: EngineStatus | null = null;
+  private native: { frames: number; sampleRate: number; api: string; off: () => void } | null = null;
 
   get running(): boolean {
-    return this.ctx?.state === "running";
+    return this.native !== null || this.ctx?.state === "running";
+  }
+
+  get backend(): "browser" | "native" {
+    return this.native ? "native" : "browser";
+  }
+
+  /** Devices of the native backends (desktop only). */
+  async listNative(): Promise<NativeDeviceList> {
+    return desktop?.native ? desktop.native.list() : [];
   }
 
   async listDevices(): Promise<Devices> {
@@ -78,11 +104,13 @@ export class AudioEngine {
       this.extra = [...this.extra.filter((c) => c.op !== cmd.op), cmd];
     }
     this.node?.port.postMessage(cmd);
+    if (this.native) desktop?.native?.send(cmd);
   }
 
   async start(settings: StreamSettings): Promise<void> {
     await this.stop();
     this.settings = settings;
+    if (settings.backend === "native" && desktop?.native) return this.startNative(settings);
     const hint: AudioContextLatencyCategory | number = settings.latency === "minimum" ? 0 : settings.latency;
     const ctx = new AudioContext({
       latencyHint: hint,
@@ -130,7 +158,36 @@ export class AudioEngine {
     }
   }
 
+  private async startNative(settings: StreamSettings): Promise<void> {
+    const nat = desktop!.native!;
+    const devices = await nat.list();
+    const api = devices.find((d) => d.api === settings.nativeApi);
+    const pick = (id: number, kind: "inputs" | "outputs", def: "defaultIn" | "defaultOut") =>
+      api?.devices.find((d) => d.id === id && d[kind] > 0) ?? api?.devices.find((d) => d[def] && d[kind] > 0) ??
+      api?.devices.find((d) => d[kind] > 0);
+    const din = pick(settings.nativeInputId, "inputs", "defaultIn");
+    const dout = pick(settings.nativeOutputId, "outputs", "defaultOut");
+    if (!din || !dout) throw new Error(`No ${settings.nativeApi} input/output device found`);
+    const rate = settings.sampleRate || din.preferredSampleRate || 48000;
+    nat.send({ op: "sync", items: this.items });
+    for (const c of this.extra) nat.send(c);
+    const res = await nat.start({
+      api: settings.nativeApi, inputId: din.id, outputId: dout.id, sampleRate: rate,
+      frames: settings.frames, exclusive: settings.exclusive, inputChannel: settings.inputChannel,
+    });
+    const off = nat.onStatus((st) => {
+      this.lastStatus = st;
+      this.listeners.forEach((l) => l(st));
+    });
+    this.native = { frames: res.frames, sampleRate: res.sampleRate, api: res.api, off };
+  }
+
   async stop(): Promise<void> {
+    if (this.native) {
+      this.native.off();
+      this.native = null;
+      await desktop?.native?.stop();
+    }
     this.node?.port.postMessage({ op: "dispose" });
     this.source?.disconnect();
     this.node?.disconnect();
@@ -144,6 +201,12 @@ export class AudioEngine {
   }
 
   latency(): LatencyInfo | null {
+    if (this.native) {
+      // RtAudio does not report device latency here: one buffer in, one out, one queued write.
+      const buf = (this.native.frames / this.native.sampleRate) * 1000;
+      const chainMs = this.lastStatus?.chainLatencyMs ?? 0;
+      return { blockMs: buf, baseMs: buf, outputMs: buf, inputMs: buf, chainMs, totalMs: 3 * buf + chainMs };
+    }
     const ctx = this.ctx;
     if (!ctx) return null;
     const track = this.stream?.getAudioTracks()[0];
@@ -164,6 +227,7 @@ export class AudioEngine {
 
   /** Audio underruns reported by Chrome's playback stats, when available. */
   underruns(): number | null {
+    if (this.native) return (this.lastStatus as EngineStatus & { nativeLate?: number })?.nativeLate ?? 0;
     const stats = (this.ctx as unknown as { playbackStats?: { underrunEvents?: number } })?.playbackStats;
     return stats?.underrunEvents ?? null;
   }
@@ -173,6 +237,7 @@ export class AudioEngine {
    * Needs the output audible by the input (speakers near the mic, or a loopback cable).
    */
   measureRoundTrip(): Promise<{ ok: boolean; ms?: number }> {
+    if (this.native) return desktop!.native!.measure().catch(() => ({ ok: false }));
     if (!this.node) return Promise.resolve({ ok: false });
     return new Promise((resolve) => {
       this.measureResolve = resolve;

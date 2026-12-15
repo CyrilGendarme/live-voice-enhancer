@@ -1,9 +1,12 @@
 appId: fr.popuri.live-voice-enhancer
 productName: Live Voice Enhancer
 copyright: Popuri
+electronVersion: "45.7.0"
 directories:
   output: release
   buildResources: build
+asarUnpack:
+  - "**/node_modules/audify/**"
 files:
   - src/**/*
   - package.json
