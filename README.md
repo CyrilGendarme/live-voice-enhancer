@@ -14,6 +14,36 @@ GUI: PyQt6 with the shared `qt_ui_kit` (dark theme and widgets) from the
 `tkinter-ui-kit` repo, added as a git submodule in `libs/tkinter-ui-kit`, the
 same way as in track-to-something and Rekordbox-Collection-Manager.
 
+## Web, desktop (Electron) and mobile (Expo) versions
+
+The Python app above is kept as the reference. Beside it, an npm-workspaces monorepo:
+
+```
+packages/core   TypeScript DSP: the 14 modules, chain, presets (same JSON), offline render, WAV
+apps/web        Vite + React + Mantine UI on an AudioWorklet engine (what Electron loads)
+apps/desktop    Electron: serves apps/web/dist on app:// (never a remote URL), Popuri splash
+apps/mobile     Expo 58 + react-native-audio-api, Redux Toolkit (needs a dev build, not Expo Go)
+```
+
+`@popuri/kit` (theme, splash, credits) is linked from `../popuri-kit`.
+
+```bash
+npm install
+npm test                 # core tests, incl. golden outputs rendered by the Python engine
+npm run dev:web          # http://127.0.0.1:47341
+npm run desktop          # builds the web UI and starts Electron
+npm run dist:desktop     # installer (electron-builder)
+cd apps/mobile && npx expo run:android   # or run:ios (dev build)
+```
+
+The TS port is checked sample by sample against the Python engine: after changing the Python
+DSP, regenerate the reference with `python packages/core/scripts/gen_fixtures.py`.
+
+Latency check: `LVE_LATENCY_TEST=1 npx electron apps/desktop` (Electron) and
+`python packages/core/scripts/measure_python_latency.py` (Python) measure the round trip through a
+VB-Audio virtual cable loopback. The app's "Measure round trip" button does the same with any
+loopback (cable, or speakers near the mic).
+
 ## Setup
 
 ```bash
