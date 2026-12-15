@@ -13,4 +13,7 @@ export { Saturation, RingModulator } from "./modules/character";
 export { PitchShifter } from "./modules/pitch";
 export { Delay, Reverb, Doubler } from "./modules/time";
 export { Analyzer, analyzeSamples, detectPitch, noteName, formatAnalysis, BANDS, type Analysis } from "./modules/analysis";
-export { default as BUILTIN_PRESETS } from "./presets.generated.json";
+import presets from "./presets.generated.json";
+import type { PresetData } from "./chain";
+/** The presets/*.json files of the Python app, by file stem. */
+export const BUILTIN_PRESETS = presets as unknown as Record<string, PresetData>;

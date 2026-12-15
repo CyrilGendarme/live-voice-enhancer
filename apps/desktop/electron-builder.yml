@@ -1,0 +1,25 @@
+appId: fr.popuri.live-voice-enhancer
+productName: Live Voice Enhancer
+copyright: Popuri
+directories:
+  output: release
+  buildResources: build
+files:
+  - src/**/*
+  - package.json
+extraResources:
+  - from: ../web/dist
+    to: web
+win:
+  target: [nsis]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: [dmg]
+  category: public.app-category.music
+  extendInfo:
+    NSMicrophoneUsageDescription: Live Voice Enhancer processes your microphone in real time.
+linux:
+  target: [AppImage]
+  category: Audio
