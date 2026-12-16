@@ -22,7 +22,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.setName(APP_NAME);
-if (process.platform === "win32") app.setAppUserModelId("fr.popuri.live-voice-enhancer");
+if (process.platform === "win32") app.setAppUserModelId("fm.popuri.livevoiceenhancer");
 
 function registerAppProtocol() {
   protocol.handle("app", async (request) => {

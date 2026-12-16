@@ -10,14 +10,14 @@
     "backgroundColor": "#111111",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "fr.popuri.liveVoiceEnhancer",
+      "bundleIdentifier": "fm.popuri.livevoiceenhancer",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Live Voice Enhancer processes your microphone in real time.",
         "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
-      "package": "fr.popuri.livevoiceenhancer",
+      "package": "fm.popuri.livevoiceenhancer",
       "adaptiveIcon": {
         "backgroundColor": "#111111",
         "foregroundImage": "./assets/android-icon-foreground.png",
