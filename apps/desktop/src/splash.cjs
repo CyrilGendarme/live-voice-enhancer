@@ -18,10 +18,20 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-function splashHtml(appName) {
+function iconDataUrl(icon) {
+  if (!icon || !/\.png$/i.test(icon)) return "";
+  try {
+    return `data:image/png;base64,${fs.readFileSync(icon).toString("base64")}`;
+  } catch {
+    return "";
+  }
+}
+
+/** @param {string} [iconUrl] data: URL of the app icon, shown instead of the spinning record. */
+function splashHtml(appName, fontPath = FONT, iconUrl = "") {
   let fontFace = "";
   try {
-    fontFace = `@font-face{font-family:Staatliches;src:url(data:font/ttf;base64,${fs.readFileSync(FONT).toString("base64")})}`;
+    fontFace = `@font-face{font-family:Staatliches;src:url(data:font/ttf;base64,${fs.readFileSync(fontPath).toString("base64")})}`;
   } catch {
     // font missing in a packaged app: system fallback
   }
@@ -33,15 +43,20 @@ background:repeating-radial-gradient(circle,#1a1a1a 0 2px,#111 2px 5px);animatio
 .r:after{content:"";width:34px;height:34px;border-radius:50%;background:#c4142f;box-shadow:inset 0 0 0 15px #c4142f,inset 0 0 0 17px #111}
 .t{font-family:Staatliches,sans-serif;font-size:34px;letter-spacing:.1em;text-transform:uppercase}
 .b{font-size:12px;color:#9a9a9a;letter-spacing:.2em;text-transform:uppercase}
-@keyframes s{to{transform:rotate(360deg)}}
-</style></head><body><div class="r"></div><div class="t">${escapeHtml(appName)}</div><div class="b">by Popuri</div></body></html>`;
+.i{width:112px;height:112px;animation:p 1.8s ease-in-out infinite}
+@keyframes s{to{transform:rotate(360deg)}}@keyframes p{50%{transform:scale(.94);opacity:.85}}
+</style></head><body>${iconUrl ? `<img class="i" src="${iconUrl}" alt="">` : '<div class="r"></div>'}<div class="t">${escapeHtml(appName)}</div><div class="b">by Popuri</div></body></html>`;
 }
 
 /**
- * @param {{ appName: string, icon?: string, minMs?: number }} options
+ * @param {{ appName: string, icon?: string, minMs?: number, fontPath?: string }} options
+ *   icon: window icon; a .png is also shown on the splash (use the app's build/icon.png).
+ *   fontPath: Staatliches .ttf to embed. Pass it when the main process is bundled (esbuild/webpack),
+ *   since the default path is resolved from this file's __dirname, e.g.
+ *   path.join(process.resourcesPath, "fonts/Staatliches-Regular.ttf") with the font in extraResources.
  * @returns {{ window: BrowserWindow, handOver: (main: BrowserWindow) => void, close: () => void }}
  */
-function showSplash({ appName, icon, minMs = 900 }) {
+function showSplash({ appName, icon, minMs = 900, fontPath = FONT }) {
   const shownAt = Date.now();
   const splash = new BrowserWindow({
     width: 420,
@@ -57,7 +72,7 @@ function showSplash({ appName, icon, minMs = 900 }) {
     icon,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  splash.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(splashHtml(appName))}`);
+  splash.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(splashHtml(appName, fontPath, iconDataUrl(icon)))}`);
 
   const close = () => {
     if (!splash.isDestroyed()) splash.close();
@@ -72,4 +87,4 @@ function showSplash({ appName, icon, minMs = 900 }) {
   return { window: splash, handOver, close };
 }
 
-module.exports = { showSplash, splashHtml };
+module.exports = { showSplash, splashHtml, iconDataUrl, DEFAULT_FONT_PATH: FONT };

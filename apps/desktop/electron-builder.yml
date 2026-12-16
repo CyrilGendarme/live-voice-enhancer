@@ -9,6 +9,7 @@ asarUnpack:
   - "**/node_modules/audify/**"
 files:
   - src/**/*
+  - build/icon.png
   - package.json
 extraResources:
   - from: ../web/dist

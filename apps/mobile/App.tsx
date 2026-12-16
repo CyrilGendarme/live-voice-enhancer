@@ -80,7 +80,7 @@ export default function App() {
         <StatusBar style="light" />
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           {fontsLoaded && storeReady && <Main />}
-          <PopuriSplash appName="Live Voice Enhancer" ready={fontsLoaded && storeReady} />
+          <PopuriSplash appName="Live Voice Enhancer" appId="live-voice-enhancer" ready={fontsLoaded && storeReady} />
         </View>
       </SafeAreaProvider>
     </Provider>

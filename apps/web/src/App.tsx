@@ -56,7 +56,7 @@ export default function App() {
   return (
     <MantineProvider theme={mantineTheme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="dark" forceColorScheme="dark">
       <Notifications position="bottom-right" />
-      <PopuriSplash appName="Live Voice Enhancer" ready={ready} />
+      <PopuriSplash appName="Live Voice Enhancer" appId="live-voice-enhancer" ready={ready} />
       <HashRouter>
         <Shell />
       </HashRouter>

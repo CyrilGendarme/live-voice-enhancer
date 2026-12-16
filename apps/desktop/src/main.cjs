@@ -45,8 +45,10 @@ function registerAppProtocol() {
 }
 
 function createWindow() {
-  const splash = showSplash({ appName: APP_NAME });
+  const icon = path.join(__dirname, "..", "build", "icon.png");
+  const splash = showSplash({ appName: APP_NAME, icon });
   const win = new BrowserWindow({
+    icon,
     width: 1320,
     height: 860,
     minWidth: 900,
