@@ -3,9 +3,20 @@
 // (one React, one React Native).
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("node:path");
+const fs = require("node:fs");
+
+// Where @popuri/kit really is: its file: link points next to the repo locally, and at
+// vendor/popuri-kit in CI (EAS packs only this repository, see popuri-kit/ci/vendor-kit.mjs).
+function findKit(from) {
+  for (let dir = from; ; dir = path.dirname(dir)) {
+    const link = path.join(dir, "node_modules", "@popuri", "kit");
+    if (fs.existsSync(link)) return fs.realpathSync(link);
+    if (path.dirname(dir) === dir) throw new Error("@popuri/kit is not installed: run npm install");
+  }
+}
 
 const config = getDefaultConfig(__dirname);
-const kit = path.resolve(__dirname, "../../../popuri-kit");
+const kit = findKit(__dirname);
 const root = path.resolve(__dirname, "../..");
 
 config.watchFolders = [...(config.watchFolders ?? []), root, kit];
